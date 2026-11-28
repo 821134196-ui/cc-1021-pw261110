@@ -1,0 +1,96 @@
+{
+  "batch": "batch-001",
+  "description": "网关端口迁移 + 连接池扩容（含依赖顺序与跨主机不变量）",
+  "invariants": [
+    {
+      "name": "ordered_pair",
+      "refs": [
+        "edge-a:etc/gateway.ini/pool.pool_size",
+        "edge-a:etc/gateway.ini/pool.pool_max_order"
+      ],
+      "params": {
+        "label": "连接池约束 pool_size <= pool_max_order",
+        "a": "edge-a:etc/gateway.ini/pool.pool_size",
+        "b": "edge-a:etc/gateway.ini/pool.pool_max_order"
+      }
+    },
+    {
+      "name": "unique_values",
+      "refs": [
+        "edge-a:etc/gateway.ini/listener.port",
+        "edge-b:etc/gateway.ini/listener.port",
+        "edge-c:etc/gateway.ini/listener.port"
+      ],
+      "params": {
+        "label": "三台机器监听端口必须互不相同",
+        "refs": [
+          "edge-a:etc/gateway.ini/listener.port",
+          "edge-b:etc/gateway.ini/listener.port",
+          "edge-c:etc/gateway.ini/listener.port"
+        ]
+      }
+    }
+  ],
+  "changes": [
+    {
+      "id": "c1",
+      "title": "edge-a 监听端口迁移到 9090",
+      "host": "edge-a",
+      "file": "etc/gateway.ini",
+      "section": "listener",
+      "key": "port",
+      "desired": "9090",
+      "deps": []
+    },
+    {
+      "id": "c2",
+      "title": "edge-b 监听端口迁移到 9092",
+      "host": "edge-b",
+      "file": "etc/gateway.ini",
+      "section": "listener",
+      "key": "port",
+      "desired": "9092",
+      "deps": []
+    },
+    {
+      "id": "c3",
+      "title": "先抬高连接池上限 pool_max_order 32->64",
+      "host": "edge-a",
+      "file": "etc/gateway.ini",
+      "section": "pool",
+      "key": "pool_max_order",
+      "desired": "64",
+      "deps": []
+    },
+    {
+      "id": "c4",
+      "title": "再扩容连接池 pool_size 8->48（依赖 c3，必须在上限抬高之后）",
+      "host": "edge-a",
+      "file": "etc/gateway.ini",
+      "section": "pool",
+      "key": "pool_size",
+      "desired": "48",
+      "deps": ["c3"]
+    },
+    {
+      "id": "c5",
+      "title": "edge-a worker 数 4->8",
+      "host": "edge-a",
+      "file": "etc/gateway.ini",
+      "section": "listener",
+      "key": "workers",
+      "desired": "8",
+      "deps": []
+    },
+    {
+      "id": "c6",
+      "title": "edge-b 日志级别 info->warn",
+      "host": "edge-b",
+      "file": "etc/gateway.ini",
+      "section": "log",
+      "key": "level",
+      "desired": "warn",
+      "deps": []
+    }
+  ]
+}

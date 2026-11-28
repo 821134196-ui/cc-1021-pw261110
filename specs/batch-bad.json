@@ -1,0 +1,40 @@
+{
+  "batch": "batch-bad",
+  "description": "故意非法的规格：pool_size 目标值超过 pool_max_order，预演必须拒绝",
+  "invariants": [
+    {
+      "name": "ordered_pair",
+      "refs": [
+        "edge-a:etc/gateway.ini/pool.pool_size",
+        "edge-a:etc/gateway.ini/pool.pool_max_order"
+      ],
+      "params": {
+        "label": "连接池约束 pool_size <= pool_max_order",
+        "a": "edge-a:etc/gateway.ini/pool.pool_size",
+        "b": "edge-a:etc/gateway.ini/pool.pool_max_order"
+      }
+    }
+  ],
+  "changes": [
+    {
+      "id": "b1",
+      "title": "上限只抬到 64",
+      "host": "edge-a",
+      "file": "etc/gateway.ini",
+      "section": "pool",
+      "key": "pool_max_order",
+      "desired": "64",
+      "deps": []
+    },
+    {
+      "id": "b2",
+      "title": "池子却要扩到 128（非法）",
+      "host": "edge-a",
+      "file": "etc/gateway.ini",
+      "section": "pool",
+      "key": "pool_size",
+      "desired": "128",
+      "deps": ["b1"]
+    }
+  ]
+}
